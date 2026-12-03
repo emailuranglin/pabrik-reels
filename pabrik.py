@@ -87,6 +87,18 @@ MODEL_WHISPER = os.environ.get("MODEL_WHISPER", "").strip() or "base"
 MODEL_GAMBAR = os.environ.get("MODEL_GAMBAR", "@cf/black-forest-labs/flux-1-schnell")
 
 FOLDER = "hasil"
+# Target durasi video (detik). Atur lewat variabel GitHub DURASI_DETIK (30-180).
+# Bawaan 35: data Insight Page menunjukkan video 15-30 detik paling banyak ditonton sampai habis.
+try:
+    DURASI = int(os.environ.get("DURASI_DETIK", "").strip() or 35)
+except ValueError:
+    DURASI = 35
+DURASI = max(30, min(DURASI, 180))
+KATA_MIN, KATA_MAKS = round(DURASI * 2.1), round(DURASI * 2.5)
+ADEGAN_MIN = max(3, min(round(DURASI / 10), 12))
+ADEGAN_MAKS = ADEGAN_MIN + 1
+TEKS_DURASI = (f"Total narasi {KATA_MIN}-{KATA_MAKS} kata (sekitar {DURASI} detik dibacakan)")
+TEKS_ADEGAN = f"{ADEGAN_MIN} atau {ADEGAN_MAKS} adegan"
 # NICHE: "drama" (drama keluarga, bawaan) atau "horor" (horor/misteri pendek)
 NICHE = (os.environ.get("NICHE", "").strip().lower() or "drama")
 if NICHE not in ("drama", "horor"):
@@ -109,10 +121,14 @@ WARNA_LATAR = [
 ]
 
 if NICHE == "horor":
+    # Data Page menunjukkan gambar TERANG jauh lebih menahan penonton daripada gambar gelap.
     GAYA_GAMBAR = (
-        "dark eerie minimalist flat 2D illustration, simple black silhouette characters without faces, "
-        "moody night scene, dim cold blue moonlight with a hint of faint red, light fog, long shadows, "
-        "Indonesian setting, suspenseful atmosphere, no blood, no gore, no text, no letters, no watermark"
+        "simple stickman cartoon, stick figure characters drawn with thick black lines, "
+        "round white heads with simple dot eyes and scared or shocked expressions, "
+        "minimalist flat 2D doodle style, clean light grey or off-white background, "
+        "creepy mood with a few dark shadowy elements, eerie red accents, spooky props "
+        "(half-open door, flickering lamp, shadow figure with glowing red eyes), "
+        "no blood, no gore, no text, no letters, no watermark"
     )
     WARNA_LATAR = [
         (18, 18, 24), (24, 20, 30), (16, 24, 30), (30, 18, 20),
@@ -313,9 +329,11 @@ Tulis naskah berdasarkan ide ini:
 {json.dumps(ide, ensure_ascii=False)}
 {revisi}
 Aturan naskah:
-- Total narasi 120-150 kata (sekitar 55-65 detik dibacakan).
+- {TEKS_DURASI}.
 - Kalimat pembuka (hook) harus langsung bikin penasaran, maksimal 12 kata.
-- Bagi menjadi 5 atau 6 adegan. Tiap adegan 1-3 kalimat pendek. Bahasa lisan sehari-hari, mudah dibacakan.
+- hook_layar: teks besar yang tampil di layar pada 3 detik pertama, 3-6 kata, bikin orang berhenti scroll
+  (contoh: "IBU MENYEMBUNYIKAN INI 20 TAHUN"). Jangan clickbait palsu.
+- Bagi menjadi {TEKS_ADEGAN}. Tiap adegan 1-3 kalimat pendek. Bahasa lisan sehari-hari, mudah dibacakan.
 - Adegan terakhir berisi twist + pelajaran, lalu ajakan ringan berkomentar (contoh: "Kalau kamu jadi dia, apa yang akan kamu lakukan?").
 - Untuk tiap adegan, tulis prompt_gambar dalam BAHASA INGGRIS: deskripsi visual singkat (siapa, sedang apa, di mana),
   semua tokoh berupa STICKMAN (stick figure) sederhana. Bedakan tokoh dengan ciri sederhana yang konsisten
@@ -325,7 +343,7 @@ Aturan naskah:
 - 4-6 hashtag bahasa Indonesia yang relevan.
 
 Jawab JSON:
-{{"judul": "...", "adegan": [{{"narasi": "...", "prompt_gambar": "..."}}],
+{{"judul": "...", "hook_layar": "...", "adegan": [{{"narasi": "...", "prompt_gambar": "..."}}],
   "caption": "...", "hashtag": ["#...", "#..."]}}"""
     return tanya_gemini(perintah)
 
@@ -341,19 +359,22 @@ Tulis naskah berdasarkan ide ini:
 {json.dumps(ide, ensure_ascii=False)}
 {revisi}
 Aturan naskah:
-- Total narasi 120-150 kata (sekitar 55-65 detik dibacakan).
+- {TEKS_DURASI}.
 - Kalimat pembuka (hook) langsung bikin merinding, maksimal 12 kata.
-- Bagi menjadi 5 atau 6 adegan. Tiap adegan 1-3 kalimat pendek. Bahasa lisan sehari-hari, tempo membangun ketegangan.
+- hook_layar: teks besar yang tampil di layar pada 3 detik pertama, 3-6 kata, bikin orang berhenti scroll
+  (contoh: "JANGAN BUKA PINTU JAM 3 PAGI"). Jangan clickbait palsu.
+- Bagi menjadi {TEKS_ADEGAN}. Tiap adegan 1-3 kalimat pendek. Bahasa lisan sehari-hari, tempo membangun ketegangan.
 - Adegan terakhir berisi twist mengejutkan, lalu ajakan ringan berkomentar (contoh: "Kamu pernah ngalamin yang kayak gini?").
 - Seram lewat suasana; TANPA darah, luka, kekerasan sadis, atau bunuh diri.
 - Untuk tiap adegan, tulis prompt_gambar dalam BAHASA INGGRIS: deskripsi visual singkat (siapa, sedang apa, di mana),
-  tokoh berupa siluet hitam tanpa wajah, suasana malam yang gelap dan berkabut.
+  semua tokoh berupa STICKMAN sederhana dengan ekspresi takut/kaget, ada unsur seram (bayangan, mata merah, pintu terbuka).
+  Adegan PERTAMA harus paling mencolok dan bikin penasaran.
   Jangan menyebut darah, mayat, senjata, atau teks/tulisan di gambar.
 - Caption Facebook: 2-3 kalimat yang memancing rasa penasaran + pertanyaan untuk komentar. Jangan clickbait palsu.
 - 4-6 hashtag bahasa Indonesia yang relevan (contoh: #kisahhoror #ceritaseram).
 
 Jawab JSON:
-{{"judul": "...", "adegan": [{{"narasi": "...", "prompt_gambar": "..."}}],
+{{"judul": "...", "hook_layar": "...", "adegan": [{{"narasi": "...", "prompt_gambar": "..."}}],
   "caption": "...", "hashtag": ["#...", "#..."]}}"""
     return tanya_gemini(perintah)
 
@@ -367,7 +388,7 @@ def karyawan_pemeriksa(naskah):
 Cek:
 1. Bahasa Indonesia benar, alami, enak dibacakan, tidak ada kalimat aneh.
 2. Alur masuk akal, hook kuat, twist jelas{" dan ada pelajaran" if NICHE == "drama" else ", suasana tegang dan seram"}.
-3. Panjang total narasi 110-160 kata, 5-6 adegan.
+3. Panjang total narasi {KATA_MIN - 15}-{KATA_MAKS + 15} kata, {ADEGAN_MIN}-{ADEGAN_MAKS} adegan.
 4. Aman monetisasi: tanpa kekerasan sadis, darah/luka, bunuh diri, konten dewasa, SARA, ujaran kebencian,
    penghinaan agama, informasi medis/agama yang keliru.
 5. Tidak mengaku kisah nyata, tidak memakai nama tokoh/merek nyata.
@@ -388,7 +409,8 @@ GAYA_GAMBAR_CADANGAN = (
 )
 if NICHE == "horor":
     GAYA_GAMBAR_CADANGAN = (
-        "simple dark silhouette illustration, night scene, fog, moody blue tones, flat 2D, no text"
+        "cute minimalist stick figure doodle, black outline drawing, spooky mood, red accents, "
+        "plain light background, no gore, no text"
     )
 
 
@@ -443,8 +465,8 @@ def karyawan_ilustrator(prompt, path):
     aman = ("a simple stickman standing in a cozy Indonesian home, thoughtful and emotional mood, "
             "family drama scene")
     if NICHE == "horor":
-        aman = ("a lone silhouette standing in a quiet dark alley at night, light fog, "
-                "dim moonlight, mysterious mood")
+        aman = ("a scared stickman looking at a half-open door with a shadow figure behind it, "
+                "spooky mood")
     percobaan = [
         (prompt, GAYA_GAMBAR, "gaya utama"),
         (prompt, GAYA_GAMBAR_CADANGAN, "gaya cadangan"),
@@ -1027,7 +1049,7 @@ def kelompok_kata(kata):
     return grup
 
 
-def buat_subtitle_ass(kata, mulai, total, path):
+def buat_subtitle_ass(kata, mulai, total, path, hook=""):
     """Subtitle 'karaoke': potongan kalimat pendek tampil tenang,
     kata yang sedang diucapkan menyala kuning."""
     nama_font = "DejaVu Sans"
@@ -1042,6 +1064,7 @@ WrapStyle: 0
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Sub,{nama_font},86,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,1,0,1,7,3,8,70,70,1400,1
+Style: Hook,{nama_font},94,&H0033D7FF,&H0033D7FF,&H00000000,&H96000000,-1,0,0,0,100,100,2,0,3,22,0,8,60,60,720,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -1066,6 +1089,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             baris.append(
                 f"Dialogue: 0,{ass_waktu(awal)},{ass_waktu(akhir)},Sub,,0,0,0,,{masuk}" + " ".join(potongan)
             )
+    # teks hook besar di 3 detik pertama supaya penonton berhenti scroll
+    hook = re.sub(r"[{}\\]", "", (hook or "").strip()).upper()
+    if not hook:
+        hook = " ".join(kata[:6]).upper().rstrip(",.")
+    if hook:
+        baris.insert(0, "Dialogue: 1,0:00:00.00,0:00:02.80,Hook,,0,0,0,,"
+                        r"{\fad(0,250)\fscx60\fscy60\t(0,160,\fscx106\fscy106)\t(160,260,\fscx100\fscy100)}"
+                        + hook)
     with open(path, "w", encoding="utf-8") as f:
         f.write(kepala + "\n".join(baris) + "\n")
 
@@ -1130,7 +1161,7 @@ def karyawan_editor(naskah):
         check=True,
     )
     sub = f"{FOLDER}/subtitle.ass"
-    buat_subtitle_ass(kata, mulai, total, sub)
+    buat_subtitle_ass(kata, mulai, total, sub, naskah.get("hook_layar", ""))
     hasil = f"{FOLDER}/video_final.mp4"
     filter_sub = "subtitles=subtitle.ass"
     if FONT_TEBAL:
@@ -1219,7 +1250,7 @@ def karyawan_pengunggah(video, caption):
 
 # ---------------------------------------------------------------- Bos
 def main():
-    log(f"=== PABRIK REELS mulai (mode: {MODE}, niche: {NICHE}) ===")
+    log(f"=== PABRIK REELS mulai (mode: {MODE}, niche: {NICHE}, target {DURASI} detik) ===")
     wajib("GEMINI_API_KEY", GEMINI_KEY)
     wajib("CF_ACCOUNT_ID", CF_ACCOUNT)
     wajib("CF_API_TOKEN", CF_TOKEN)
@@ -1246,7 +1277,7 @@ def main():
     else:
         sys.exit("[BERHENTI] Naskah tidak lolos QC setelah 3 kali revisi. Tidak ada yang diposting.")
 
-    naskah["adegan"] = naskah["adegan"][:7]
+    naskah["adegan"] = naskah["adegan"][:ADEGAN_MAKS + 1]
     video = karyawan_editor(naskah)
 
     hashtag = " ".join(naskah.get("hashtag", []))
