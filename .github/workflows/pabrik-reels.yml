@@ -15,13 +15,13 @@ on:
   # JADWAL OTOMATIS (waktu GitHub = UTC, WIB = UTC + 7)
   # Berapa slot yang benar-benar posting diatur variabel POST_PER_HARI (bawaan: 2).
   schedule:
-    # Bot mulai ~10 menit sebelum target, karena membuat video butuh waktu.
-    - cron: "5 13 * * *"   # slot 1: mulai 20:05, tayang ~20:15 WIB (santai malam setelah Isya)
-    - cron: "5 10 * * *"   # slot 2: mulai 17:05, tayang ~17:15 WIB (sore, pulang kerja)
-    - cron: "35 4 * * *"   # slot 3: mulai 11:35, tayang ~11:45 WIB (istirahat siang)
-    - cron: "5 0 * * *"    # slot 4: mulai 07:05, tayang ~07:15 WIB (pagi, berangkat kerja)
-    - cron: "35 14 * * *"  # slot 5: mulai 21:35, tayang ~21:45 WIB (sebelum tidur)
-    - cron: "5 8 * * *"    # slot 6: mulai 15:05, tayang ~15:15 WIB (sore)
+    # Jadwal GitHub di akun ini terbukti terlambat ~1,5-2 jam, jadi bot dijadwalkan lebih awal.
+    - cron: "15 11 * * *"  # slot 1: jadwal 18:15 WIB -> tayang ~20:00 WIB
+    - cron: "15 8 * * *"  # slot 2: jadwal 15:15 WIB -> tayang ~17:00 WIB
+    - cron: "45 2 * * *"  # slot 3: jadwal 09:45 WIB -> tayang ~11:30 WIB
+    - cron: "15 22 * * *"  # slot 4: jadwal 05:15 WIB -> tayang ~07:00 WIB
+    - cron: "45 12 * * *"  # slot 5: jadwal 19:45 WIB -> tayang ~21:30 WIB
+    - cron: "25 6 * * *"  # slot 6: jadwal 13:25 WIB -> tayang ~15:15 WIB
 
 permissions:
   contents: write
@@ -43,12 +43,12 @@ jobs:
         run: |
           BATAS="${BATAS:-2}"
           case "$JADWAL" in
-            "5 13 * * *")  SLOT=1 ;;
-            "5 10 * * *")  SLOT=2 ;;
-            "35 4 * * *")  SLOT=3 ;;
-            "5 0 * * *")   SLOT=4 ;;
-            "35 14 * * *") SLOT=5 ;;
-            "5 8 * * *")   SLOT=6 ;;
+            "15 11 * * *")  SLOT=1 ;;
+            "15 8 * * *")  SLOT=2 ;;
+            "45 2 * * *")  SLOT=3 ;;
+            "15 22 * * *")   SLOT=4 ;;
+            "45 12 * * *") SLOT=5 ;;
+            "25 6 * * *")   SLOT=6 ;;
             *)            SLOT=0 ;;   # dijalankan manual
           esac
           if [ "$SLOT" -le "$BATAS" ]; then
@@ -86,11 +86,12 @@ jobs:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           NAMA_PAGE: ${{ vars.NAMA_PAGE }}
+          WATERMARK: ${{ vars.WATERMARK }}
           MESIN_SUARA: ${{ vars.MESIN_SUARA }}
           SUARA_GEMINI: ${{ vars.SUARA_GEMINI }}
-          GAYA_SUARA: ${{ vars.GAYA_SUARA }}
           SUARA: ${{ vars.SUARA }}
           MODEL_WHISPER: ${{ vars.MODEL_WHISPER }}
+          DURASI_DETIK: ${{ vars.DURASI_DETIK }}
         run: python pabrik.py
 
       - name: Simpan hasil untuk dicek
