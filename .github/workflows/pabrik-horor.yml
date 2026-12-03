@@ -18,10 +18,10 @@ on:
   # Berapa slot yang benar-benar posting diatur variabel POST_PER_HARI_HOROR (bawaan: 0 = mati).
   # Bot mulai ~10 menit sebelum jam tayang.
   schedule:
-    - cron: "20 14 * * *"  # slot 1: tayang ~21:30 WIB (malam, puncak horor)
-    - cron: "5 16 * * *"   # slot 2: tayang ~23:15 WIB (larut malam)
-    - cron: "50 11 * * *"  # slot 3: tayang ~19:00 WIB (setelah Magrib)
-    - cron: "50 5 * * *"   # slot 4: tayang ~13:00 WIB (siang)
+    - cron: "30 12 * * *"  # slot 1: jadwal 19:30 WIB -> tayang ~21:15 WIB
+    - cron: "15 14 * * *"  # slot 2: jadwal 21:15 WIB -> tayang ~23:00 WIB
+    - cron: "2 10 * * *"  # slot 3: jadwal 17:02 WIB -> tayang ~19:00 WIB
+    - cron: "2 4 * * *"  # slot 4: jadwal 11:02 WIB -> tayang ~13:00 WIB
 
 permissions:
   contents: write
@@ -43,10 +43,10 @@ jobs:
         run: |
           BATAS="${BATAS:-0}"
           case "$JADWAL" in
-            "20 14 * * *") SLOT=1 ;;
-            "5 16 * * *")  SLOT=2 ;;
-            "50 11 * * *") SLOT=3 ;;
-            "50 5 * * *")  SLOT=4 ;;
+            "30 12 * * *") SLOT=1 ;;
+            "15 14 * * *")  SLOT=2 ;;
+            "2 10 * * *") SLOT=3 ;;
+            "2 4 * * *")  SLOT=4 ;;
             *)             SLOT=0 ;;   # dijalankan manual
           esac
           if [ "$SLOT" -le "$BATAS" ]; then
@@ -91,6 +91,7 @@ jobs:
           SUARA_GEMINI: ${{ vars.SUARA_GEMINI_HOROR || 'Charon' }}
           SUARA: ${{ vars.SUARA }}
           MODEL_WHISPER: ${{ vars.MODEL_WHISPER }}
+          DURASI_DETIK: ${{ vars.DURASI_DETIK_HOROR }}
         run: python pabrik.py
 
       - name: Simpan hasil untuk dicek
