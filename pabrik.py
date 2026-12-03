@@ -5,7 +5,7 @@ Karyawan AI:
   1. Perencana  (Gemini)          -> memilih ide kisah baru
   2. Penulis    (Gemini)          -> menulis naskah, adegan, caption
   3. Pemeriksa  (Gemini)          -> QC naskah, minta revisi kalau perlu
-  4. Ilustrator (Cloudflare FLUX) -> membuat gambar stickman tiap adegan
+  4. Ilustrator (Cloudflare FLUX) -> membuat gambar (stickman / miniatur) tiap adegan
   5. Narator    (Gemini TTS, cadangan edge-tts) -> membacakan kisah
   6. Editor     (ffmpeg)          -> merakit video vertikal + subtitle
   7. Pengunggah (Facebook API)    -> memposting Reels ke Page
@@ -88,11 +88,11 @@ MODEL_GAMBAR = os.environ.get("MODEL_GAMBAR", "@cf/black-forest-labs/flux-1-schn
 
 FOLDER = "hasil"
 # Target durasi video (detik). Atur lewat variabel GitHub DURASI_DETIK (30-180).
-# Bawaan 35: data Insight Page menunjukkan video 15-30 detik paling banyak ditonton sampai habis.
+# Bawaan 30 detik (minimal 30, maksimal 180). Insight Page: video 15-30 detik paling banyak ditonton habis.
 try:
-    DURASI = int(os.environ.get("DURASI_DETIK", "").strip() or 35)
+    DURASI = int(os.environ.get("DURASI_DETIK", "").strip() or 30)
 except ValueError:
-    DURASI = 35
+    DURASI = 30
 DURASI = max(30, min(DURASI, 180))
 KATA_MIN, KATA_MAKS = round(DURASI * 2.1), round(DURASI * 2.5)
 ADEGAN_MIN = max(3, min(round(DURASI / 10), 12))
@@ -134,6 +134,87 @@ if NICHE == "horor":
         (18, 18, 24), (24, 20, 30), (16, 24, 30), (30, 18, 20),
         (20, 22, 20), (26, 24, 34), (14, 16, 22),
     ]
+
+
+# GAYA VISUAL: "stickman" (bawaan) atau "miniatur" (diorama mini seperti mainan / tilt-shift).
+# Atur lewat variabel GitHub GAYA_VISUAL (bot drama) / GAYA_VISUAL_HOROR (bot horor).
+GAYA_VISUAL = (os.environ.get("GAYA_VISUAL", "").strip().lower() or "stickman")
+if GAYA_VISUAL not in ("stickman", "miniatur", "ilustrasi", "sinematik"):
+    GAYA_VISUAL = "stickman"
+# Gaya selain stickman memakai tata letak layar penuh (gambar memenuhi layar, seperti video referensi).
+LAYAR_PENUH = GAYA_VISUAL in ("miniatur", "ilustrasi", "sinematik")
+# Gaya sinematik: gambar berganti lebih sering (sekitar tiap 5 detik), seperti video legenda referensi.
+if GAYA_VISUAL == "sinematik":
+    ADEGAN_MIN = max(8, min(round(DURASI / 5), 16))
+    ADEGAN_MAKS = ADEGAN_MIN + 1
+    TEKS_ADEGAN = f"{ADEGAN_MIN} atau {ADEGAN_MAKS} adegan (gambar berganti tiap adegan, jadi tiap adegan 1-2 kalimat saja)"
+KOMPOSISI = ("vertical portrait composition, main subject and characters placed in the CENTER of the image, "
+             "important details in the middle third, ")
+if GAYA_VISUAL == "miniatur":
+    if NICHE == "horor":
+        GAYA_GAMBAR = (
+            "tiny miniature diorama, tilt-shift photography, cute handmade clay figurines, "
+            "detailed miniature props, spooky Indonesian setting at night but clearly lit, "
+            "warm lamp light with eerie red accents, shadow figure in the background, "
+            "shallow depth of field, high detail, no blood, no gore, no text, no letters, no watermark"
+        )
+    else:
+        GAYA_GAMBAR = (
+            "tiny miniature diorama, tilt-shift photography, cute handmade clay figurines of an Indonesian family, "
+            "detailed miniature furniture and props, cozy Indonesian home, soft warm natural lighting, "
+            "bright cheerful colors, shallow depth of field, high detail, expressive figurines, "
+            "no text, no letters, no watermark"
+        )
+    TOKOH = ("semua tokoh berupa FIGURIN MINIATUR (boneka tanah liat kecil di diorama). Bedakan tokoh dengan ciri "
+             "yang konsisten di semua adegan (contoh: \"the father figurine wears a batik shirt\", "
+             "\"the mother figurine wears a pink hijab\").")
+    TOKOH_HOROR = ("semua tokoh berupa FIGURIN MINIATUR (boneka tanah liat kecil di diorama) dengan ekspresi takut/kaget, "
+                   "ada unsur seram (bayangan, mata merah, pintu terbuka), tetap cukup terang.")
+elif GAYA_VISUAL == "sinematik":
+    if NICHE == "horor":
+        GAYA_GAMBAR = (
+            "cinematic 2D anime-style illustration, rich vibrant colors, dramatic moody lighting, "
+            "glowing mystical light (eerie green or blue glow, full moon, red sky), painterly detailed background, "
+            "Indonesian setting (old Javanese palace, dense jungle, south sea cliffs, village at night, old house), "
+            "expressive characters, traditional clothing when relevant, epic and mysterious atmosphere, "
+            "dark but clearly visible, no blood, no gore, no text, no letters, no watermark"
+        )
+    else:
+        GAYA_GAMBAR = (
+            "cinematic 2D anime-style illustration, rich vibrant colors, warm dramatic lighting, "
+            "painterly detailed background, Indonesian setting, expressive emotional characters, "
+            "high detail, no text, no letters, no watermark"
+        )
+    TOKOH = ("semua tokoh berupa karakter ILUSTRASI gaya anime sinematik. Tulis ciri tokoh yang SAMA PERSIS di setiap "
+             "prompt_gambar (contoh: \"a young woman with long black hair, white kebaya and red batik sarong\").")
+    TOKOH_HOROR = ("semua tokoh berupa karakter ILUSTRASI gaya anime sinematik dengan ekspresi kuat. Tulis ciri tokoh yang "
+                   "SAMA PERSIS di setiap prompt_gambar (contoh: \"a young princess with long black hair, white kebaya, "
+                   "golden crown\"). Suasana mistis dengan cahaya gaib, tetap cukup terang.")
+elif GAYA_VISUAL == "ilustrasi":
+    if NICHE == "horor":
+        GAYA_GAMBAR = (
+            "cozy isometric hand-drawn digital illustration, detailed storybook style, clean outlines, "
+            "Indonesian house or street at night, warm lamp light contrasted with cool blue shadows, "
+            "eerie red accents, a mysterious shadow figure, still clearly visible and well lit, "
+            "no blood, no gore, no text, no letters, no watermark"
+        )
+    else:
+        GAYA_GAMBAR = (
+            "cozy isometric hand-drawn digital illustration, detailed storybook style, clean outlines, "
+            "warm earthy color palette, Indonesian home interior with patterned floor tiles, wooden furniture, "
+            "potted plants, soft warm daylight, expressive cartoon characters, "
+            "no text, no letters, no watermark"
+        )
+    TOKOH = ("semua tokoh berupa karakter ILUSTRASI kartun yang hangat (gaya buku cerita). Bedakan tokoh dengan "
+             "ciri yang konsisten di semua adegan (contoh: \"the father wears a brown batik shirt and glasses\", "
+             "\"the mother wears a pink hijab\").")
+    TOKOH_HOROR = ("semua tokoh berupa karakter ILUSTRASI kartun dengan ekspresi takut/kaget, ada unsur seram "
+                   "(bayangan, mata merah, pintu terbuka), suasana malam tapi tetap cukup terang.")
+else:
+    TOKOH = ("semua tokoh berupa STICKMAN (stick figure) sederhana. Bedakan tokoh dengan ciri sederhana yang konsisten\n"
+             "  di semua adegan (contoh: \"the father stickman wears a small cap\", \"the mother stickman has a hijab\").")
+    TOKOH_HOROR = ("semua tokoh berupa STICKMAN sederhana dengan ekspresi takut/kaget, ada unsur seram "
+                   "(bayangan, mata merah, pintu terbuka).")
 
 
 def log(pesan):
@@ -271,6 +352,14 @@ TEMA_HOROR = [
     "foto lama keluarga yang berubah setiap malam",
     "pesan suara dari nomor seseorang yang sudah lama tiada",
     "kampung yang selalu sepi setiap malam Jumat",
+    "LEGENDA: Nyi Roro Kidul, putri yang dikutuk lalu menjadi penguasa laut selatan",
+    "LEGENDA: Sangkuriang dan asal-usul Gunung Tangkuban Perahu",
+    "LEGENDA: Malin Kundang, anak durhaka yang dikutuk menjadi batu",
+    "LEGENDA: asal-usul kuntilanak dalam cerita rakyat",
+    "LEGENDA: siluman ular penunggu danau",
+    "LEGENDA: Danau Toba dan janji yang dilanggar",
+    "LEGENDA: Calon Arang, penyihir dari Kerajaan Kediri",
+    "LEGENDA: genderuwo penunggu pohon besar di desa",
 ]
 
 
@@ -307,8 +396,11 @@ Arah tema hari ini: {tema}.
 Syarat:
 - Kisah fiksi sehari-hari di Indonesia (ojol, kos-kosan, kerja malam, kampung, dll) yang bikin penasaran
   dan merinding, dengan plot twist mengejutkan di akhir.
+- Kalau tema diawali "LEGENDA:", ceritakan ulang legenda/mitos rakyat Nusantara itu dengan gaya dramatis dan mistis
+  (boleh memakai nama tokoh legenda), tetap setia pada inti cerita rakyatnya, dan sebutkan bahwa ini cerita rakyat.
 - Seram lewat suasana dan ketegangan, BUKAN lewat darah atau kekerasan. Tanpa adegan sadis, tanpa luka, tanpa bunuh diri.
-- Tidak menghina agama atau kepercayaan, tidak menyebut nama tempat nyata yang spesifik atau tokoh nyata.
+- Tidak menghina agama atau kepercayaan, tidak menyebut nama tempat nyata yang spesifik atau tokoh nyata
+  (kecuali nama tokoh dan tempat dalam tema LEGENDA).
 - Tidak boleh mirip judul-judul yang sudah pernah dibuat ini: {json.dumps(judul_lama, ensure_ascii=False)}
 
 Jawab JSON: {{"judul": "...", "ringkasan": "3-4 kalimat alur dari awal sampai twist", "twist": "1 kalimat"}}"""
@@ -336,8 +428,7 @@ Aturan naskah:
 - Bagi menjadi {TEKS_ADEGAN}. Tiap adegan 1-3 kalimat pendek. Bahasa lisan sehari-hari, mudah dibacakan.
 - Adegan terakhir berisi twist + pelajaran, lalu ajakan ringan berkomentar (contoh: "Kalau kamu jadi dia, apa yang akan kamu lakukan?").
 - Untuk tiap adegan, tulis prompt_gambar dalam BAHASA INGGRIS: deskripsi visual singkat (siapa, sedang apa, di mana),
-  semua tokoh berupa STICKMAN (stick figure) sederhana. Bedakan tokoh dengan ciri sederhana yang konsisten
-  di semua adegan (contoh: "the father stickman wears a small cap", "the mother stickman has a hijab").
+  {TOKOH}
   Sebutkan ekspresi/emosi tokoh. Jangan menyebut teks/tulisan di gambar.
 - Caption Facebook: 2-3 kalimat yang memancing rasa penasaran + pertanyaan untuk komentar. Jangan clickbait palsu.
 - 4-6 hashtag bahasa Indonesia yang relevan.
@@ -367,7 +458,7 @@ Aturan naskah:
 - Adegan terakhir berisi twist mengejutkan, lalu ajakan ringan berkomentar (contoh: "Kamu pernah ngalamin yang kayak gini?").
 - Seram lewat suasana; TANPA darah, luka, kekerasan sadis, atau bunuh diri.
 - Untuk tiap adegan, tulis prompt_gambar dalam BAHASA INGGRIS: deskripsi visual singkat (siapa, sedang apa, di mana),
-  semua tokoh berupa STICKMAN sederhana dengan ekspresi takut/kaget, ada unsur seram (bayangan, mata merah, pintu terbuka).
+  {TOKOH_HOROR}
   Adegan PERTAMA harus paling mencolok dan bikin penasaran.
   Jangan menyebut darah, mayat, senjata, atau teks/tulisan di gambar.
 - Caption Facebook: 2-3 kalimat yang memancing rasa penasaran + pertanyaan untuk komentar. Jangan clickbait palsu.
@@ -412,6 +503,18 @@ if NICHE == "horor":
         "cute minimalist stick figure doodle, black outline drawing, spooky mood, red accents, "
         "plain light background, no gore, no text"
     )
+if GAYA_VISUAL == "sinematik":
+    GAYA_GAMBAR_CADANGAN = (
+        "colorful 2D anime illustration, dramatic lighting, detailed background, no text"
+    )
+if GAYA_VISUAL == "ilustrasi":
+    GAYA_GAMBAR_CADANGAN = (
+        "warm hand-drawn storybook illustration, soft colors, simple clean outlines, no text"
+    )
+if GAYA_VISUAL == "miniatur":
+    GAYA_GAMBAR_CADANGAN = (
+        "miniature diorama with small clay figurines, tilt-shift, soft lighting, colorful, no text"
+    )
 
 
 def _minta_gambar(prompt, path, gaya=None):
@@ -419,6 +522,8 @@ def _minta_gambar(prompt, path, gaya=None):
     url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT}/ai/run/{MODEL_GAMBAR}"
     gaya = GAYA_GAMBAR if gaya is None else gaya
     teks = f"{prompt}. Style: {gaya}" if gaya else prompt
+    if LAYAR_PENUH:
+        teks = KOMPOSISI + teks
     body = {"prompt": teks[:2000], "steps": 4}
     try:
         r = requests.post(url, headers={"Authorization": f"Bearer {CF_TOKEN}"}, json=body, timeout=120)
@@ -467,6 +572,18 @@ def karyawan_ilustrator(prompt, path):
     if NICHE == "horor":
         aman = ("a scared stickman looking at a half-open door with a shadow figure behind it, "
                 "spooky mood")
+    if GAYA_VISUAL == "sinematik":
+        aman = ("a cinematic anime illustration of a person looking at a misty Indonesian landscape, dramatic light"
+                if NICHE == "drama" else
+                "a cinematic anime illustration of a misty jungle at night under a full moon, mysterious glow")
+    if GAYA_VISUAL == "ilustrasi":
+        aman = ("a cozy illustrated Indonesian living room with a thoughtful person, warm light"
+                if NICHE == "drama" else
+                "an illustrated dim hallway with a half-open door and a scared person, spooky mood")
+    if GAYA_VISUAL == "miniatur":
+        aman = ("a small clay figurine standing in a cozy miniature room, thoughtful mood"
+                if NICHE == "drama" else
+                "a scared small clay figurine looking at a half-open door in a miniature hallway, spooky mood")
     percobaan = [
         (prompt, GAYA_GAMBAR, "gaya utama"),
         (prompt, GAYA_GAMBAR_CADANGAN, "gaya cadangan"),
@@ -796,6 +913,86 @@ def buat_latar(judul, warna, path):
     return x0, y0
 
 
+EPISODE = 0
+LABEL_NICHE = {"drama": "KISAH KELUARGA", "horor": "KISAH MISTERI"}
+
+
+def buat_lapisan(judul, path):
+    """Lapisan transparan untuk tata letak layar penuh: gradasi gelap atas & bawah, logo,
+    label kategori + judul di kiri atas (gaya video referensi)."""
+    lap = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    # gradasi supaya teks terbaca di atas gambar apa pun
+    grad = Image.new("L", (1, H))
+    for y in range(H):
+        if y < 420:
+            a = int(150 * (1 - y / 420))
+        elif y > H - 620:
+            a = int(170 * (y - (H - 620)) / 620)
+        else:
+            a = 0
+        grad.putpixel((0, y), a)
+    hitam = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+    hitam.putalpha(grad.resize((W, H)))
+    lap.alpha_composite(hitam)
+    d = ImageDraw.Draw(lap)
+    y = 40
+    file_logo = cari_logo()
+    if file_logo:
+        logo = Image.open(file_logo).convert("RGBA")
+        if logo.getbbox():
+            logo = logo.crop(logo.getbbox())
+        lebar_logo = 210
+        logo = logo.resize((lebar_logo, round(logo.height * lebar_logo / logo.width)), Image.LANCZOS)
+        pad = 12
+        x = (W - (logo.width + pad * 2)) // 2
+        d.rounded_rectangle([x, y, x + logo.width + pad * 2, y + logo.height + pad * 2],
+                            radius=20, fill=(247, 240, 228, 230))
+        lap.alpha_composite(logo, (x + pad, y + pad))
+        y += logo.height + pad * 2 + 26
+    else:
+        y = 70
+    # label kategori (pil biru) + nomor episode
+    label = LABEL_NICHE.get(NICHE, "KISAH") + (f" #{EPISODE:02d}" if EPISODE else "")
+    fl = font(28)
+    lw = d.textlength(label, font=fl)
+    d.rounded_rectangle([48, y, 48 + lw + 32, y + 46], radius=10, fill=(30, 190, 230, 255))
+    d.text((48 + 16, y + 23), label, font=fl, fill=(8, 20, 32), anchor="lm")
+    y += 62
+    # judul dalam kotak gelap, rata kiri
+    fj = font(50)
+    baris = textwrap.wrap(judul, width=26)[:3]
+    tinggi = int(fj.size * 1.22)
+    lebar_maks = max(d.textlength(b, font=fj) for b in baris) if baris else 0
+    d.rounded_rectangle([40, y - 10, 40 + lebar_maks + 36, y + tinggi * len(baris) + 14],
+                        radius=14, fill=(10, 12, 18, 215))
+    for b in baris:
+        d.text((58, y), b, font=fj, fill=(255, 255, 255))
+        y += tinggi
+    if NAMA_PAGE:
+        tulis_tengah(d, NAMA_PAGE, H - 80, font(30), 40, (225, 225, 225), bayangan=False)
+    lap.save(path)
+
+
+def rakit_klip_penuh(lapisan, gambar, frame, out, arah):
+    """Gambar memenuhi layar 9:16 dan bergeser pelan (kiri->kanan atau sebaliknya) + lapisan teks."""
+    awal, akhir = (0.2, 0.8) if arah else (0.8, 0.2)
+    filt = (
+        f"[0:v]scale={H}:{H},"
+        f"crop={W}:{H}:x='(iw-ow)*({awal}+({akhir}-{awal})*n/{max(frame, 1)})':y=0[g];"
+        f"[g][1:v]overlay=0:0,format=yuv420p[v]"
+    )
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error",
+         "-loop", "1", "-framerate", str(FPS), "-i", gambar,
+         "-loop", "1", "-framerate", str(FPS), "-i", lapisan,
+         "-filter_complex", filt, "-map", "[v]",
+         "-frames:v", str(frame),
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-r", str(FPS),
+         out],
+        check=True,
+    )
+
+
 def pecah_kalimat(teks):
     bagian = re.split(r"(?<=[.!?])\s+", teks.strip())
     hasil = []
@@ -1055,6 +1252,17 @@ def buat_subtitle_ass(kata, mulai, total, path, hook=""):
     nama_font = "DejaVu Sans"
     if FONT_TEBAL and "Liberation" in FONT_TEBAL:
         nama_font = "Liberation Sans"
+    if GAYA_VISUAL == "sinematik":
+        # teks kuning bergaris hitam di tengah-bawah, tanpa kotak (seperti video legenda referensi)
+        gaya_sub = (f"Style: Sub,{nama_font},64,&H0000E1FF,&H0000E1FF,&H00000000,&H96000000,"
+                    "-1,0,0,0,100,100,1,0,1,6,2,2,80,80,560,1")
+    elif LAYAR_PENUH:
+        # kotak gelap di bawah, kata yang diucapkan berwarna biru muda (seperti video referensi)
+        gaya_sub = (f"Style: Sub,{nama_font},66,&H00FFFFFF,&H00FFFFFF,&H30120E0A,&H00000000,"
+                    "-1,0,0,0,100,100,1,0,3,16,0,2,80,80,250,1")
+    else:
+        gaya_sub = (f"Style: Sub,{nama_font},86,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,"
+                    "-1,0,0,0,100,100,1,0,1,7,3,8,70,70,1400,1")
     kepala = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -1063,14 +1271,16 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,{nama_font},86,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,1,0,1,7,3,8,70,70,1400,1
+{gaya_sub}
 Style: Hook,{nama_font},94,&H0033D7FF,&H0033D7FF,&H00000000,&H96000000,-1,0,0,0,100,100,2,0,3,22,0,8,60,60,720,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-    kuning = r"{\c&H33D7FF&}"
-    putih = r"{\c&HFFFFFF&}"
+    kuning = r"{\c&HE6BE1E&}" if LAYAR_PENUH else r"{\c&H33D7FF&}"
+    if GAYA_VISUAL == "sinematik":
+        kuning = r"{\c&HFFFFFF&}"  # kata yang diucapkan jadi putih di antara teks kuning
+    putih = r"{\c&H00E1FF&}" if GAYA_VISUAL == "sinematik" else r"{\c&HFFFFFF&}"
     baris = []
     for grup in kelompok_kata(kata):
         akhir_grup = mulai[grup[-1] + 1] if grup[-1] + 1 < len(kata) else total
@@ -1143,10 +1353,14 @@ def karyawan_editor(naskah):
         karyawan_ilustrator(naskah["adegan"][a - 1]["prompt_gambar"], gambar)
         warna = WARNA_LATAR[(a - 1) % len(WARNA_LATAR)]
         latar = f"{FOLDER}/latar_{a}.png"
-        pos = buat_latar(naskah["judul"], warna, latar)
         frame = max(frame_batas[a] - frame_batas[a - 1], 1)
         out = f"{FOLDER}/klip_{a:03d}.mp4"
-        rakit_klip(latar, gambar, frame, pos, out)
+        if LAYAR_PENUH:
+            buat_lapisan(naskah["judul"], latar)
+            rakit_klip_penuh(latar, gambar, frame, out, arah=(a % 2 == 1))
+        else:
+            pos = buat_latar(naskah["judul"], warna, latar)
+            rakit_klip(latar, gambar, frame, pos, out)
         klip.append(out)
 
     # 5. sambung klip, tempel subtitle per kata + suara
@@ -1250,7 +1464,7 @@ def karyawan_pengunggah(video, caption):
 
 # ---------------------------------------------------------------- Bos
 def main():
-    log(f"=== PABRIK REELS mulai (mode: {MODE}, niche: {NICHE}, target {DURASI} detik) ===")
+    log(f"=== PABRIK REELS mulai (mode: {MODE}, niche: {NICHE}, gaya: {GAYA_VISUAL}, target {DURASI} detik) ===")
     wajib("GEMINI_API_KEY", GEMINI_KEY)
     wajib("CF_ACCOUNT_ID", CF_ACCOUNT)
     wajib("CF_API_TOKEN", CF_TOKEN)
@@ -1265,6 +1479,8 @@ def main():
         log("[PERINGATAN] File logo.png tidak ditemukan di gudang GitHub, video dibuat TANPA logo. "
             f"Isi folder: {', '.join(sorted(os.listdir('.')))}")
     riwayat = baca_riwayat()
+    global EPISODE
+    EPISODE = len(riwayat) + 1
     ide = karyawan_perencana(riwayat)
 
     naskah, catatan = None, None
