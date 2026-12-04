@@ -1299,9 +1299,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             baris.append(
                 f"Dialogue: 0,{ass_waktu(awal)},{ass_waktu(akhir)},Sub,,0,0,0,,{masuk}" + " ".join(potongan)
             )
-    # teks hook besar di 3 detik pertama supaya penonton berhenti scroll
+    # teks hook besar di 3 detik pertama: DIMATIKAN (mengganggu penonton).
+    # Bisa dinyalakan lagi dengan variabel TAMPIL_HOOK=ya.
+    if os.environ.get("TAMPIL_HOOK", "").strip().lower() not in ("ya", "1", "true", "on"):
+        hook = ""
+        kata = []
     hook = re.sub(r"[{}\\]", "", (hook or "").strip()).upper()
-    if not hook:
+    if not hook and kata:
         hook = " ".join(kata[:6]).upper().rstrip(",.")
     if hook:
         baris.insert(0, "Dialogue: 1,0:00:00.00,0:00:02.80,Hook,,0,0,0,,"
