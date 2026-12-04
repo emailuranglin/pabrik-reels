@@ -54,17 +54,12 @@ jobs:
           def cloudflare(label, acc, tok):
               if not tok or not acc:
                   return hasil.append((label, "⚪", "Account ID / token belum diisi"))
-              st, js = ambil("https://api.cloudflare.com/client/v4/user/tokens/verify",
-                             {"Authorization": f"Bearer {tok}"})
-              aktif = st == 200 and (js.get("result") or {}).get("status") == "active"
-              if not aktif:
-                  return hasil.append((label, "❌", f"token tidak aktif / salah ({st})"))
               st2, js2 = ambil(f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/models/search?per_page=1",
                                {"Authorization": f"Bearer {tok}"})
               if st2 == 200 and js2.get("success"):
                   hasil.append((label, "✅", "token aktif & Account ID cocok (Workers AI bisa dipakai)"))
               else:
-                  hasil.append((label, "❌", f"token aktif tapi Account ID salah / izin Workers AI kurang ({st2})"))
+                  hasil.append((label, "❌", f"token salah, Account ID salah, atau izin Workers AI kurang ({st2})"))
 
           def facebook(label, pid, tok):
               if not tok or not pid:
@@ -87,9 +82,9 @@ jobs:
               jenis = d.get("type") or "?"
               cocok = me.get("id") == pid
               tanda = "✅" if cocok and not kurang and jenis == "PAGE" else "⚠️"
-              catatan = (f"Page: {me.get('name')} | jenis token: {jenis} | {kadaluarsa}"
-                         + ("" if cocok else " | PERHATIAN: Page ID tidak sama dengan token")
-                         + (f" | izin kurang: {', '.join(sorted(kurang))}" if kurang else ""))
+              catatan = (f"Atas nama: {me.get('name')} · jenis token: {jenis} · {kadaluarsa}"
+                         + ("" if cocok else " · PERHATIAN: token ini bukan token Page (bot menukarnya otomatis saat posting)")
+                         + (f" · izin kurang: {', '.join(sorted(kurang))}" if kurang else ""))
               hasil.append((label, tanda, catatan))
 
           gemini("Gemini – Bumi Terkini", os.environ.get("GEMINI_DRAMA"))
