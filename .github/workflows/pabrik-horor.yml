@@ -20,8 +20,8 @@ on:
   schedule:
     - cron: "30 12 * * *"  # slot 1: jadwal 19:30 WIB -> tayang ~21:15 WIB
     - cron: "15 14 * * *"  # slot 2: jadwal 21:15 WIB -> tayang ~23:00 WIB
-    - cron: "2 10 * * *"  # slot 3: jadwal 17:02 WIB -> tayang ~19:00 WIB
-    - cron: "2 4 * * *"  # slot 4: jadwal 11:02 WIB -> tayang ~13:00 WIB
+    - cron: "2 4 * * *"  # slot 3: jadwal 11:02 WIB -> tayang ~13:00 WIB
+    - cron: "2 10 * * *"  # slot 4 (cadangan): jadwal 17:02 WIB -> tayang ~19:00 WIB
 
 permissions:
   contents: write
@@ -45,8 +45,8 @@ jobs:
           case "$JADWAL" in
             "30 12 * * *") SLOT=1 ;;
             "15 14 * * *")  SLOT=2 ;;
-            "2 10 * * *") SLOT=3 ;;
-            "2 4 * * *")  SLOT=4 ;;
+            "2 4 * * *")  SLOT=3 ;;
+            "2 10 * * *") SLOT=4 ;;
             *)             SLOT=0 ;;   # dijalankan manual
           esac
           if [ "$SLOT" -le "$BATAS" ]; then
