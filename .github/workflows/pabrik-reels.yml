@@ -91,6 +91,7 @@ jobs:
           SUARA_GEMINI: ${{ vars.SUARA_GEMINI }}
           SUARA: ${{ vars.SUARA }}
           MODEL_WHISPER: ${{ vars.MODEL_WHISPER }}
+          GAYA_VISUAL: ${{ vars.GAYA_VISUAL }}
           DURASI_DETIK: ${{ vars.DURASI_DETIK }}
         run: python pabrik.py
 
