@@ -363,15 +363,40 @@ TEMA_HOROR = [
 ]
 
 
+# Pola dari video Bumi Terkini yang terbukti viral (3.000-8.600 tayangan):
+#  - "Karcis bus di dompet tua": rahasia kepulangan malam ayah yang tak pernah ibu ketahui
+#  - "Suami dikira pelit": ternyata diam-diam menabung untuk kesembuhan istrinya
+#  - "Kabel roll lewat celah pagar": tetangga yang sedang susah justru menolong keluarga saat gelap
+RESEP_VIRAL = [
+    "tokoh keluarga yang DIKIRA PELIT ternyata diam-diam menabung/berkorban untuk orang yang ia sayangi",
+    "benda kecil sehari-hari (dompet, karcis, kunci, buku catatan, toples) yang menyimpan RAHASIA pengorbanan anggota keluarga",
+    "anggota keluarga yang sering pulang larut/menghilang, dicurigai, ternyata menyembunyikan perjuangan demi keluarga",
+    "orang yang sedang kekurangan justru menolong keluarga lain di saat genting, lalu kebaikannya terbalas",
+    "anak yang MALU atau MARAH pada orang tuanya, lalu menemukan bukti pengorbanan besar yang selama ini disembunyikan",
+    "pasangan/menantu yang dicurigai berbuat buruk, ternyata sedang melindungi keluarga dari masalah besar",
+]
+PELUANG_RESEP_VIRAL = 0.7
+
+
 def karyawan_perencana(riwayat):
     if NICHE == "horor":
         return perencana_horor(riwayat)
     log("\n[1] PERENCANA: mencari ide kisah...")
     judul_lama = [r.get("judul", "") for r in riwayat[-40:]]
-    tema = random.choice(TEMA)
+    if random.random() < PELUANG_RESEP_VIRAL:
+        tema = "RESEP VIRAL: " + random.choice(RESEP_VIRAL)
+    else:
+        tema = random.choice(TEMA)
+    log(f"  Tema: {tema}")
     perintah = f"""Kamu perencana konten Page Facebook Indonesia bertema DRAMA KELUARGA penuh hikmah.
-Buat SATU ide kisah fiksi baru untuk video Reels 60 detik.
+Buat SATU ide kisah fiksi baru untuk video Reels pendek.
 Arah tema hari ini: {tema}.
+
+Pola cerita yang TERBUKTI VIRAL di Page ini (ikuti polanya, tapi buat kisah yang benar-benar baru):
+1. Penonton dibuat salah paham dulu: seorang tokoh terlihat pelit, cuek, aneh, memalukan, atau mencurigakan.
+2. Ada satu benda kecil sehari-hari atau kebiasaan aneh yang jadi petunjuk.
+3. Di akhir terungkap: semua itu pengorbanan diam-diam demi keluarga. Twist-nya bikin haru dan menyesal.
+4. Tokohnya orang biasa (ayah, ibu, suami, istri, kakak, tetangga sederhana), suasana rumah Indonesia.
 
 Syarat:
 - Kisah fiksi sehari-hari keluarga Indonesia, mengharukan, ada kejutan/plot twist di akhir, dan ada pelajaran hidup.
@@ -431,6 +456,10 @@ Aturan naskah:
   {TOKOH}
   Sebutkan ekspresi/emosi tokoh. Jangan menyebut teks/tulisan di gambar.
 - Caption Facebook: 2-3 kalimat yang memancing rasa penasaran + pertanyaan untuk komentar. Jangan clickbait palsu.
+  Kalimat pertama caption memakai pola yang terbukti viral di Page ini, misalnya:
+  "Selama ini dikira pelit, ternyata ..." / "Sebuah dompet tua menyimpan rahasia yang ..." /
+  "Kadang pertolongan paling berharga justru datang dari ...". Tutup dengan "Kalau kamu jadi dia, apa yang akan kamu lakukan?"
+- Kalimat narasi pertama langsung membuka salah paham atau rahasia (contoh: "Dua puluh tahun aku mengira ayahku pelit.").
 - 4-6 hashtag bahasa Indonesia yang relevan.
 
 Jawab JSON:
