@@ -92,7 +92,9 @@ jobs:
           SUARA: ${{ vars.SUARA }}
           MODEL_WHISPER: ${{ vars.MODEL_WHISPER }}
           GAYA_VISUAL: ${{ vars.GAYA_VISUAL_HOROR }}
-          DURASI_DETIK: ${{ vars.DURASI_DETIK_HOROR }}
+          # Data YH (24 Nov-8 Des): video 23-36 detik paling banyak ditonton, video 1-1,5 menit mentok ~200.
+          # Untuk mengubah, buat variabel DURASI_DETIK_HOROR_PENDEK.
+          DURASI_DETIK: ${{ vars.DURASI_DETIK_HOROR_PENDEK || '35' }}
         run: python pabrik.py
 
       - name: Simpan hasil untuk dicek
