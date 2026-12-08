@@ -363,10 +363,15 @@ TEMA_HOROR = [
 ]
 
 
-# Pola dari video Bumi Terkini yang terbukti viral (3.000-8.600 tayangan):
-#  - "Karcis bus di dompet tua": rahasia kepulangan malam ayah yang tak pernah ibu ketahui
-#  - "Suami dikira pelit": ternyata diam-diam menabung untuk kesembuhan istrinya
-#  - "Kabel roll lewat celah pagar": tetangga yang sedang susah justru menolong keluarga saat gelap
+# Pola dari video Bumi Terkini yang terbukti viral (data Insight 30 Nov - 2 Des 2026):
+#  - "Karcis bus di dompet tua" (8.744 tayangan): rahasia kepulangan malam ayah yang tak pernah ibu ketahui
+#  - "Suami dikira pelit" (6.249): ternyata diam-diam menabung untuk kesembuhan istrinya
+#  - "Kabel roll lewat celah pagar" (3.015): tetangga yang sedang susah justru menolong keluarga saat gelap
+#  - "Sibuk mengejar masa depan" (1.063) / "Kesibukan bikin lupa orang tua" (822): orang tua yang setia menunggu
+#  - "Berbagi masakan sederhana dibalas setimpal" (1.010)
+# Video viral ditonton rata-rata 15-18 detik; video biasa hanya 4-8 detik.
+# Setelah 4 video berturut-turut dibuka "Selama ini dikira pelit...", tayangan turun lagi:
+# polanya harus DIROTASI, jangan satu resep/kalimat pembuka terus.
 RESEP_VIRAL = [
     "tokoh keluarga yang DIKIRA PELIT ternyata diam-diam menabung/berkorban untuk orang yang ia sayangi",
     "benda kecil sehari-hari (dompet, karcis, kunci, buku catatan, toples) yang menyimpan RAHASIA pengorbanan anggota keluarga",
@@ -374,8 +379,36 @@ RESEP_VIRAL = [
     "orang yang sedang kekurangan justru menolong keluarga lain di saat genting, lalu kebaikannya terbalas",
     "anak yang MALU atau MARAH pada orang tuanya, lalu menemukan bukti pengorbanan besar yang selama ini disembunyikan",
     "pasangan/menantu yang dicurigai berbuat buruk, ternyata sedang melindungi keluarga dari masalah besar",
+    "anak yang terlalu sibuk bekerja/merantau mengabaikan orang tua yang setia menunggu, lalu datang penyesalan",
+    "kebaikan kecil yang tulus (berbagi makanan, meminjamkan sesuatu) dibalas berlipat secara tak terduga",
 ]
 PELUANG_RESEP_VIRAL = 0.7
+
+# Kalimat pembuka yang sudah terlalu sering dipakai (penonton bosan, tayangan turun).
+PEMBUKA_TERLARANG = ["Selama ini", "Kadang", "Terkadang", "Sering kali", "Seringkali",
+                     "Pernahkah", "Malam itu", "Siapa sangka"]
+
+
+def _awal(teks, n=4):
+    """Beberapa kata pertama sebuah teks (untuk mencegah pembuka yang sama berulang)."""
+    return " ".join(str(teks or "").split()[:n])
+
+
+def pembuka_terakhir(riwayat, n=6):
+    """Pembuka caption & narasi beberapa video terakhir: tidak boleh dipakai lagi."""
+    hasil = []
+    for r in riwayat[-n:]:
+        for kunci in ("pembuka_caption", "pembuka_narasi"):
+            if r.get(kunci):
+                hasil.append(r[kunci])
+    return hasil
+
+
+def pilih_resep(daftar, riwayat, awalan="RESEP VIRAL: "):
+    """Pilih resep yang TIDAK dipakai di 3 video terakhir supaya konten tidak seragam."""
+    baru_dipakai = {r.get("tema", "") for r in riwayat[-3:]}
+    calon = [t for t in daftar if awalan + t not in baru_dipakai] or list(daftar)
+    return awalan + random.choice(calon)
 
 
 def karyawan_perencana(riwayat):
@@ -384,7 +417,7 @@ def karyawan_perencana(riwayat):
     log("\n[1] PERENCANA: mencari ide kisah...")
     judul_lama = [r.get("judul", "") for r in riwayat[-40:]]
     if random.random() < PELUANG_RESEP_VIRAL:
-        tema = "RESEP VIRAL: " + random.choice(RESEP_VIRAL)
+        tema = pilih_resep(RESEP_VIRAL, riwayat)
     else:
         tema = random.choice(TEMA)
     log(f"  Tema: {tema}")
@@ -406,16 +439,37 @@ Syarat:
 
 Jawab JSON: {{"judul": "...", "ringkasan": "3-4 kalimat alur kisah dari awal sampai twist", "pelajaran": "1 kalimat"}}"""
     ide = tanya_gemini(perintah)
+    ide["_tema"] = tema
     log(f"  Ide: {ide.get('judul')}")
     return ide
+
+
+# Pola video YH Short Misteri yang paling banyak ditonton (data Insight 24 Nov - 8 Des 2026),
+# semuanya video PENDEK 23-36 detik:
+#  - "Sebuah janji yang dilanggar mengubah desa..." (947 tayangan)
+#  - "Niatnya mau nagih ongkos, tapi malah nemu fakta..." (698)
+#  - "Ada aturan aneh di desa ini setiap hari Kamis malam..." (510)
+#  - "Niatnya mau ngebut skripsi, tapi malah diganggu..." (466)
+# Video 1-1,5 menit dan yang dibuka "Malam itu..." tertahan di ~200 tayangan.
+RESEP_VIRAL_HOROR = [
+    "pantangan atau aturan aneh di sebuah desa/kos/tempat kerja yang dilanggar tokoh 'aku', lalu akibatnya mengerikan",
+    "'aku' cuma berniat melakukan hal biasa (nagih utang, ngerjain skripsi, antar pesanan, lembur, numpang lewat) "
+    "tapi malah menemukan fakta yang bikin merinding",
+    "janji atau sumpah yang dilanggar sehingga satu kampung kena akibat gaib (gaya cerita rakyat, nama tempat fiksi)",
+]
+PELUANG_RESEP_VIRAL_HOROR = 0.7
 
 
 def perencana_horor(riwayat):
     log("\n[1] PERENCANA: mencari ide kisah horor...")
     judul_lama = [r.get("judul", "") for r in riwayat[-40:]]
-    tema = random.choice(TEMA_HOROR)
+    if random.random() < PELUANG_RESEP_VIRAL_HOROR:
+        tema = pilih_resep(RESEP_VIRAL_HOROR, riwayat)
+    else:
+        tema = random.choice(TEMA_HOROR)
+    log(f"  Tema: {tema}")
     perintah = f"""Kamu perencana konten Page Facebook Indonesia bertema HOROR / MISTERI PENDEK.
-Buat SATU ide kisah fiksi baru untuk video Reels 60 detik.
+Buat SATU ide kisah fiksi baru untuk video Reels pendek (sekitar {DURASI} detik).
 Arah tema hari ini: {tema}.
 
 Syarat:
@@ -430,13 +484,34 @@ Syarat:
 
 Jawab JSON: {{"judul": "...", "ringkasan": "3-4 kalimat alur dari awal sampai twist", "twist": "1 kalimat"}}"""
     ide = tanya_gemini(perintah)
+    ide["_tema"] = tema
     log(f"  Ide: {ide.get('judul')}")
     return ide
 
 
-def karyawan_penulis(ide, catatan_revisi=None):
+def aturan_hook(dilarang):
+    """Aturan 3 detik pertama. Data Page: penonton rata-rata pergi di detik ke-4 sampai ke-7;
+    video yang meledak ditahan 15-18 detik."""
     if NICHE == "horor":
-        return penulis_horor(ide, catatan_revisi)
+        contoh = ('pengakuan ("Aku pernah menjawab ketukan dari kamar kosong."), larangan ("Di kos ini, jangan pernah '
+                  'jawab panggilan jam dua."), angka/waktu ("Tiga malam berturut-turut, ada yang mengetuk jendelaku."), '
+                  'atau kejadian ganjil yang langsung terlihat')
+    else:
+        contoh = ('pengakuan ("Aku pernah mengusir ibuku sendiri."), dialog konflik ("\'Ayah pelit!\' teriakku."), '
+                  'angka/waktu ("Tiga tahun ibu tak pernah makan malam bersama kami."), atau kejadian ganjil')
+    return f"""ATURAN PALING PENTING (3 detik pertama menentukan video meledak atau tidak):
+- Kalimat narasi PERTAMA maksimal 10 kata, langsung masuk konflik/rahasia/kejadian aneh yang KONKRET
+  (ada benda, orang, atau kejadian yang bisa dibayangkan). Tanpa salam, tanpa nasihat umum, tanpa basa-basi.
+- Kalimat kedua langsung menambah ketegangan (tuduhan, pertengkaran, kecurigaan, atau keanehan baru).
+- Jawaban/rahasia BARU dibuka di adegan terakhir, supaya orang penasaran menonton sampai habis.
+- Variasikan bentuk pembuka: {contoh}.
+- Narasi DAN caption DILARANG diawali kata-kata ini: {json.dumps(dilarang, ensure_ascii=False)}"""
+
+
+def karyawan_penulis(ide, catatan_revisi=None, dilarang=None):
+    dilarang = list(dilarang or PEMBUKA_TERLARANG)
+    if NICHE == "horor":
+        return penulis_horor(ide, catatan_revisi, dilarang)
     log("\n[2] PENULIS: menulis naskah..." + (" (revisi)" if catatan_revisi else ""))
     revisi = ""
     if catatan_revisi:
@@ -447,19 +522,18 @@ Tulis naskah berdasarkan ide ini:
 {revisi}
 Aturan naskah:
 - {TEKS_DURASI}.
-- Kalimat pembuka (hook) harus langsung bikin penasaran, maksimal 12 kata.
-- hook_layar: teks besar yang tampil di layar pada 3 detik pertama, 3-6 kata, bikin orang berhenti scroll
-  (contoh: "IBU MENYEMBUNYIKAN INI 20 TAHUN"). Jangan clickbait palsu.
+- {aturan_hook(dilarang)}
+- hook_layar: 3-6 kata ringkasan konflik (contoh: "IBU MENYEMBUNYIKAN INI 20 TAHUN"). Jangan clickbait palsu.
 - Bagi menjadi {TEKS_ADEGAN}. Tiap adegan 1-3 kalimat pendek. Bahasa lisan sehari-hari, mudah dibacakan.
 - Adegan terakhir berisi twist + pelajaran, lalu ajakan ringan berkomentar (contoh: "Kalau kamu jadi dia, apa yang akan kamu lakukan?").
 - Untuk tiap adegan, tulis prompt_gambar dalam BAHASA INGGRIS: deskripsi visual singkat (siapa, sedang apa, di mana),
   {TOKOH}
   Sebutkan ekspresi/emosi tokoh. Jangan menyebut teks/tulisan di gambar.
+  Adegan PERTAMA harus paling emosional dan jelas: close-up ekspresi tokoh bersama benda kunci cerita.
 - Caption Facebook: 2-3 kalimat yang memancing rasa penasaran + pertanyaan untuk komentar. Jangan clickbait palsu.
-  Kalimat pertama caption memakai pola yang terbukti viral di Page ini, misalnya:
-  "Selama ini dikira pelit, ternyata ..." / "Sebuah dompet tua menyimpan rahasia yang ..." /
-  "Kadang pertolongan paling berharga justru datang dari ...". Tutup dengan "Kalau kamu jadi dia, apa yang akan kamu lakukan?"
-- Kalimat narasi pertama langsung membuka salah paham atau rahasia (contoh: "Dua puluh tahun aku mengira ayahku pelit.").
+  Kalimat pertama caption menyebut BENDA atau KEJADIAN khusus dari kisah ini (contoh gaya, jangan disalin:
+  "Sebuah karcis bus di dompet tua ayah menyimpan rahasia ..." / "Tetangga yang hidupnya pas-pasan itu justru ...").
+  Tutup dengan pertanyaan yang mengajak berkomentar, kalimatnya bebas (jangan selalu sama).
 - 4-6 hashtag bahasa Indonesia yang relevan.
 
 Jawab JSON:
@@ -468,7 +542,8 @@ Jawab JSON:
     return tanya_gemini(perintah)
 
 
-def penulis_horor(ide, catatan_revisi=None):
+def penulis_horor(ide, catatan_revisi=None, dilarang=None):
+    dilarang = list(dilarang or PEMBUKA_TERLARANG)
     log("\n[2] PENULIS: menulis naskah horor..." + (" (revisi)" if catatan_revisi else ""))
     revisi = ""
     if catatan_revisi:
@@ -480,9 +555,8 @@ Tulis naskah berdasarkan ide ini:
 {revisi}
 Aturan naskah:
 - {TEKS_DURASI}.
-- Kalimat pembuka (hook) langsung bikin merinding, maksimal 12 kata.
-- hook_layar: teks besar yang tampil di layar pada 3 detik pertama, 3-6 kata, bikin orang berhenti scroll
-  (contoh: "JANGAN BUKA PINTU JAM 3 PAGI"). Jangan clickbait palsu.
+- {aturan_hook(dilarang)}
+- hook_layar: 3-6 kata ringkasan keanehan (contoh: "JANGAN BUKA PINTU JAM 3 PAGI"). Jangan clickbait palsu.
 - Bagi menjadi {TEKS_ADEGAN}. Tiap adegan 1-3 kalimat pendek. Bahasa lisan sehari-hari, tempo membangun ketegangan.
 - Adegan terakhir berisi twist mengejutkan, lalu ajakan ringan berkomentar (contoh: "Kamu pernah ngalamin yang kayak gini?").
 - Seram lewat suasana; TANPA darah, luka, kekerasan sadis, atau bunuh diri.
@@ -491,6 +565,9 @@ Aturan naskah:
   Adegan PERTAMA harus paling mencolok dan bikin penasaran.
   Jangan menyebut darah, mayat, senjata, atau teks/tulisan di gambar.
 - Caption Facebook: 2-3 kalimat yang memancing rasa penasaran + pertanyaan untuk komentar. Jangan clickbait palsu.
+  Kalimat pertama caption bergaya obrolan santai seperti video YH yang paling banyak ditonton (contoh gaya, jangan disalin:
+  "Niatnya cuma mau nagih utang, tapi malah ..." / "Ada pantangan aneh di desa ini setiap ..." /
+  "Sebuah janji yang dilanggar membuat satu kampung ...").
 - 4-6 hashtag bahasa Indonesia yang relevan (contoh: #kisahhoror #ceritaseram).
 
 Jawab JSON:
@@ -514,6 +591,8 @@ Cek:
 5. Tidak mengaku kisah nyata, tidak memakai nama tokoh/merek nyata.
 6. Caption tidak clickbait yang menipu.
 7. Semua prompt_gambar berbahasa Inggris dan tidak meminta teks di dalam gambar.
+8. Kalimat narasi pertama maksimal 10 kata dan langsung konflik/keanehan konkret (bukan nasihat umum).
+   Jika lemah atau bertele-tele, beri lolos=false dan tulis contoh kalimat pembuka yang lebih kuat di catatan.
 
 Jawab JSON: {{"lolos": true/false, "skor": 1-10, "catatan": "apa yang harus diperbaiki (kosongkan jika lolos)"}}
 Beri lolos=true hanya jika skor >= 7 dan tidak ada masalah keamanan."""
@@ -1516,9 +1595,10 @@ def main():
     EPISODE = len(riwayat) + 1
     ide = karyawan_perencana(riwayat)
 
+    dilarang = PEMBUKA_TERLARANG + [p for p in pembuka_terakhir(riwayat) if p not in PEMBUKA_TERLARANG]
     naskah, catatan = None, None
     for putaran in range(3):
-        naskah = karyawan_penulis(ide, catatan)
+        naskah = karyawan_penulis(ide, catatan, dilarang)
         qc = karyawan_pemeriksa(naskah)
         if qc.get("lolos"):
             break
@@ -1547,7 +1627,10 @@ def main():
     if MODE == "posting":
         video_id = karyawan_pengunggah(video, caption)
         riwayat.append({"judul": naskah["judul"], "video_id": video_id,
-                        "waktu": time.strftime("%Y-%m-%d %H:%M")})
+                        "waktu": time.strftime("%Y-%m-%d %H:%M"),
+                        "tema": ide.get("_tema", ""),
+                        "pembuka_caption": _awal(naskah.get("caption")),
+                        "pembuka_narasi": _awal((naskah.get("adegan") or [{}])[0].get("narasi"))})
         with open(RIWAYAT, "w", encoding="utf-8") as f:
             json.dump(riwayat[-200:], f, ensure_ascii=False, indent=2)
     else:
