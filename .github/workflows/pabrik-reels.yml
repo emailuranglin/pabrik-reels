@@ -15,10 +15,11 @@ on:
   # JADWAL OTOMATIS (waktu GitHub = UTC, WIB = UTC + 7)
   # Berapa slot yang benar-benar posting diatur variabel POST_PER_HARI (bawaan: 2).
   schedule:
-    # Jadwal GitHub di akun ini terbukti terlambat ~1,5-2 jam, jadi bot dijadwalkan lebih awal.
-    - cron: "15 11 * * *"  # slot 1: jadwal 18:15 WIB -> tayang ~20:00 WIB
-    - cron: "15 8 * * *"  # slot 2: jadwal 15:15 WIB -> tayang ~17:00 WIB
-    - cron: "45 2 * * *"  # slot 3: jadwal 09:45 WIB -> tayang ~11:30 WIB
+    # Jadwal GitHub di akun ini terbukti terlambat ~1-2 jam, jadi bot dijadwalkan lebih awal.
+    # Data Bumi Terkini: video yang meledak tayang 18:00-22:30 WIB; tayang pagi/siang paling sepi.
+    - cron: "15 13 * * *"  # slot 1: jadwal 20:15 WIB -> tayang ~21:30-22:00 WIB
+    - cron: "15 10 * * *"  # slot 2: jadwal 17:15 WIB -> tayang ~18:30-19:00 WIB
+    - cron: "45 4 * * *"  # slot 3: jadwal 11:45 WIB -> tayang ~12:45-13:15 WIB
     - cron: "15 22 * * *"  # slot 4: jadwal 05:15 WIB -> tayang ~07:00 WIB
     - cron: "45 12 * * *"  # slot 5: jadwal 19:45 WIB -> tayang ~21:30 WIB
     - cron: "25 6 * * *"  # slot 6: jadwal 13:25 WIB -> tayang ~15:15 WIB
@@ -43,9 +44,9 @@ jobs:
         run: |
           BATAS="${BATAS:-2}"
           case "$JADWAL" in
-            "15 11 * * *")  SLOT=1 ;;
-            "15 8 * * *")  SLOT=2 ;;
-            "45 2 * * *")  SLOT=3 ;;
+            "15 13 * * *")  SLOT=1 ;;
+            "15 10 * * *")  SLOT=2 ;;
+            "45 4 * * *")  SLOT=3 ;;
             "15 22 * * *")   SLOT=4 ;;
             "45 12 * * *") SLOT=5 ;;
             "25 6 * * *")   SLOT=6 ;;
